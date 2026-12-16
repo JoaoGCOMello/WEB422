@@ -86,11 +86,22 @@ app.delete("/api/user/favourites/:id", passport.authenticate('jwt', { session: f
     })
 });
 
-userService.connect()
-.then(() => {
-    app.listen(HTTP_PORT, () => { console.log("API listening on: " + HTTP_PORT) });
-})
-.catch((err) => {
-    console.log("unable to start the server: " + err);
-    process.exit();
-});
+if (process.env.VERCEL) {
+    userService.connect()
+    .catch((err) => {
+        console.log("Unable to connect to MongoDB: " + err);
+    });
+} else {
+    userService.connect()
+    .then(() => {
+        app.listen(HTTP_PORT, () => {
+            console.log("API listening on: " + HTTP_PORT);
+        });
+    })
+    .catch((err) => {
+        console.log("unable to start the server: " + err);
+        process.exit();
+    });
+}
+
+module.exports = app;
