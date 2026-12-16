@@ -32,6 +32,18 @@ passport.use(new JwtStrategy(jwtOptions, (jwt_payload, done) => {
 
 app.use(passport.initialize());
 
+app.use(async (req, res, next) => {
+    try {
+        await dbConnection;
+        next();
+    } catch (err) {
+        console.error("MongoDB connection failed:", err);
+        res.status(503).json({
+            message: "Database connection unavailable"
+        });
+    }
+});
+
 
 app.post("/api/user/register", (req, res) => {
     userService.registerUser(req.body)
@@ -86,21 +98,20 @@ app.delete("/api/user/favourites/:id", passport.authenticate('jwt', { session: f
     })
 });
 
+let dbConnection;
+
 if (process.env.VERCEL) {
-    userService.connect()
-    .catch((err) => {
-        console.log("Unable to connect to MongoDB: " + err);
-    });
+    dbConnection = userService.connect();
 } else {
-    userService.connect()
-    .then(() => {
+    dbConnection = userService.connect();
+
+    dbConnection.then(() => {
         app.listen(HTTP_PORT, () => {
             console.log("API listening on: " + HTTP_PORT);
         });
-    })
-    .catch((err) => {
+    }).catch((err) => {
         console.log("unable to start the server: " + err);
-        process.exit();
+        process.exit(1);
     });
 }
 
